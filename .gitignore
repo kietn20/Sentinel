@@ -1,0 +1,20 @@
+# Visual Studio Build Artifacts
+.vs/
+.vs
+Debug/
+Release/
+x64/
+*.obj
+*.pdb
+*.user
+*.suo
+*.opensdf
+*.sdf
+*.ipch
+
+# VS Code (if you switch later)
+.vscode/
+
+# Windows
+Thumbs.db
+Desktop.ini
