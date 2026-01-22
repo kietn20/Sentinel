@@ -1,20 +1,64 @@
-// Sentinel.cpp : This file contains the 'main' function. Program execution begins and ends there.
-//
-
 #include <iostream>
+#include "FreeRTOS.h"
+#include "task.h"
+#include "Task.hpp"
 
-int main()
+// --- The Assert Handler ---
+// This is what the Linker was looking for. 
+// In a real satellite, this might trigger a reboot. 
+// Here, we just print the error and hang so we can debug.
+extern "C" void vAssertCalled(unsigned long ulLine, const char* const pcFileName)
 {
-    std::cout << "Hello World!\n";
+    printf("ASSERT FAILED! File: %s, Line: %lu\n", pcFileName, ulLine);
+
+    // Break into the debugger if attached
+    __debugbreak();
+
+    // Hang here
+    for (;;);
 }
 
-// Run program: Ctrl + F5 or Debug > Start Without Debugging menu
-// Debug program: F5 or Debug > Start Debugging menu
+// --- Required Hook Functions ---
+// FreeRTOS expects these if certain features are enabled.
+extern "C" void vApplicationStackOverflowHook(TaskHandle_t xTask, char* pcTaskName)
+{
+    printf("STACK OVERFLOW in task: %s\n", pcTaskName);
+    __debugbreak();
+    for (;;);
+}
 
-// Tips for Getting Started: 
-//   1. Use the Solution Explorer window to add/manage files
-//   2. Use the Team Explorer window to connect to source control
-//   3. Use the Output window to see build output and other messages
-//   4. Use the Error List window to view errors
-//   5. Go to Project > Add New Item to create new code files, or Project > Add Existing Item to add existing code files to the project
-//   6. In the future, to open this project again, go to File > Open > Project and select the .sln file
+// --- Our First Task ---
+class HeartbeatTask : public Sentinel::TaskBase {
+public:
+    // We call the parent constructor: Name, Stack Size, Priority
+    HeartbeatTask() : TaskBase("Heartbeat", 1024, 1) {}
+
+    void run() override {
+        while (true) {
+            printf("[System] Heartbeat: Satellite is operational.\n");
+            
+            // RTOS Concept: vTaskDelay blocks the task, letting 
+            // the CPU work on other things, for X ticks.
+            // pdMS_TO_TICKS(1000) converts 1000ms to system ticks.
+            vTaskDelay(pdMS_TO_TICKS(1000)); 
+        }
+    }
+};
+
+int main() {
+    printf("--- Sentinel Flight Software Starting ---\n");
+
+    // 1. Instantiate the task
+    static HeartbeatTask heartbeat;
+
+    // 2. Register it with the kernel
+    heartbeat.start();
+
+    // 3. Start the Scheduler. 
+    // This function NEVER returns. The kernel takes control here.
+    vTaskStartScheduler();
+
+    // We should never get here
+    for (;;);
+    return 0;
+}
