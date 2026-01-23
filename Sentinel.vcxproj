@@ -139,6 +139,7 @@
     <ClCompile Include="Vendor\FreeRTOS\Source\queue.c" />
     <ClCompile Include="Vendor\FreeRTOS\Source\tasks.c" />
     <ClCompile Include="Vendor\FreeRTOS\Source\timers.c" />
+    <ClCompile Include="WatchdogTask.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include=".gitignore" />
@@ -149,6 +150,7 @@
     <ClInclude Include="FreeRTOSConfig.h" />
     <ClInclude Include="Task.hpp" />
     <ClInclude Include="TelemetryTask.hpp" />
+    <ClInclude Include="WatchdogTask.hpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

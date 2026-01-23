@@ -22,14 +22,16 @@ namespace Sentinel {
             if (xQueueReceive(_cmdQueue, &receivedCmd, portMAX_DELAY) == pdPASS) {
 
                 // 3. Process the command
-                if (xSemaphoreTake(g_logMutex, portMAX_DELAY) == pdPASS) {
-                    printf("[CmdHandler] EXECUTION: Received Command ID %d\n", (int)receivedCmd);
+                if (receivedCmd == CommandID::SIMULATE_ERROR) {
+                    printf("[CmdHandler] CRITICAL: Simulating heavy CPU load (Priority Inversion Trap)...\n");
 
-                    if (receivedCmd == CommandID::RESET_SENSORS) {
-                        printf("[CmdHandler] Reseting sensor offsets...\n");
+                    // Simulate a heavy computation that takes 3 seconds 
+                    // WITHOUT calling vTaskDelay (hogging the CPU)
+                    TickType_t startTick = xTaskGetTickCount();
+                    while (xTaskGetTickCount() - startTick < pdMS_TO_TICKS(3000)) {
+                        // Busy wait cuz this simulates a task that doesn't "yield" the CPU
                     }
-
-                    xSemaphoreGive(g_logMutex);
+                    printf("[CmdHandler] Heavy load finished.\n");
                 }
             }
         }
