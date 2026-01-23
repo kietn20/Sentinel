@@ -7,6 +7,8 @@
 #include "CommandHandlerTask.hpp"
 #include "WatchdogTask.hpp"
 #include "Mutex.hpp"
+#include "UplinkTask.hpp"
+
 
 // Global Mutex handle
 //SemaphoreHandle_t g_logMutex = nullptr; // OLD WAY
@@ -56,7 +58,7 @@ public:
 
             count++;
             if (count >= 10) {
-                _handler.sendCommand(Sentinel::CommandID::SIMULATE_ERROR);
+                //_handler.sendCommand(Sentinel::CommandID::SIMULATE_ERROR);
                 count = 0;
             }
 
@@ -90,12 +92,16 @@ int main() {
     static HeartbeatTask heartbeat(cmdHandler); // Pass handler to heartbeat
     static Sentinel::TelemetryTask telemetry;
     static Sentinel::WatchdogTask watchdog;
+    static Sentinel::UplinkTask uplink(cmdHandler);
+
 
     // 3. Start tasks
     cmdHandler.start();
     heartbeat.start();
     telemetry.start();
     watchdog.start();
+    uplink.start();
+
 
 
     // 4. Start Scheduler
