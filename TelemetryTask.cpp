@@ -25,7 +25,12 @@ namespace Sentinel {
 
             // PROTECTED LOGGING
             if (xSemaphoreTake(g_logMutex, portMAX_DELAY) == pdPASS) {
-                printf("[Telemetry] Sensor Temp: %.2f C\n", simulatedTemp);
+                printf("[Telemetry] GRABBED LOCK. Entering slow write...\n");
+
+                // We stay in the "Blocked" state for 2 seconds while HOLDING the lock.
+                vTaskDelay(pdMS_TO_TICKS(2000));
+
+                printf("[Telemetry] RELEASING LOCK.\n");
                 xSemaphoreGive(g_logMutex);
             }
         }

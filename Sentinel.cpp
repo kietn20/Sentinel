@@ -50,12 +50,12 @@ public:
 
             // Every 5 heartbeats, simulate a command from Earth
             count++;
-            if (count >= 10) { // Every 10 seconds
+            if (count >= 2) { // Every 10 seconds
                 _handler.sendCommand(Sentinel::CommandID::SIMULATE_ERROR);
                 count = 0;
             }
 
-            vTaskDelay(pdMS_TO_TICKS(1000));
+            vTaskDelay(pdMS_TO_TICKS(500)); // Check every 500ms
         }
     }
 private:
@@ -67,6 +67,11 @@ private:
 int main() {
     // 1. Create the Mutex before any tasks start!
     g_logMutex = xSemaphoreCreateMutex();
+
+
+    //g_logMutex = xSemaphoreCreateBinary();
+    //xSemaphoreGive(g_logMutex);
+
 
     if (g_logMutex == nullptr) {
         printf("Failed to create Mutex!\n");
