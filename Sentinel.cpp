@@ -4,9 +4,12 @@
 #include "semphr.h"
 #include "Task.hpp"
 #include "TelemetryTask.hpp"
+#include "CommandHandlerTask.hpp"
 
 // Global Mutex handle
 SemaphoreHandle_t g_logMutex = nullptr;
+
+static Sentinel::CommandHandlerTask cmdHandler;
 
 // --- The Assert Handler ---
 extern "C" void vAssertCalled(unsigned long ulLine, const char* const pcFileName)
@@ -29,22 +32,36 @@ extern "C" void vApplicationStackOverflowHook(TaskHandle_t xTask, char* pcTaskNa
     for (;;);
 }
 
-// --- Updated Heartbeat Task ---
+
+
 class HeartbeatTask : public Sentinel::TaskBase {
 public:
-    HeartbeatTask() : TaskBase("Heartbeat", 1024, 1) {}
+    HeartbeatTask(Sentinel::CommandHandlerTask& handler)
+        : TaskBase("Heartbeat", 1024, 1), _handler(handler) {}
 
     void run() override {
+        int count = 0;
         while (true) {
-            // Use the Mutex before printing
             if (xSemaphoreTake(g_logMutex, portMAX_DELAY) == pdPASS) {
                 printf("[System] Heartbeat: Satellite is operational.\n");
                 xSemaphoreGive(g_logMutex);
             }
+
+            // Every 5 heartbeats, simulate a command from Earth
+            count++;
+            if (count >= 5) {
+                _handler.sendCommand(Sentinel::CommandID::RESET_SENSORS);
+                count = 0;
+            }
+
             vTaskDelay(pdMS_TO_TICKS(1000));
         }
     }
+private:
+    Sentinel::CommandHandlerTask& _handler;
 };
+
+
 
 int main() {
     // 1. Create the Mutex before any tasks start!
@@ -58,16 +75,17 @@ int main() {
     printf("--- Sentinel Flight Software Starting ---\n");
 
     // 2. Instantiate tasks
-    static HeartbeatTask heartbeat;
+    static Sentinel::CommandHandlerTask cmdHandler;
+    static HeartbeatTask heartbeat(cmdHandler); // Pass handler to heartbeat
     static Sentinel::TelemetryTask telemetry;
 
     // 3. Start tasks
+    cmdHandler.start();
     heartbeat.start();
     telemetry.start();
 
     // 4. Start Scheduler
     vTaskStartScheduler();
 
-    for (;;);
     return 0;
 }

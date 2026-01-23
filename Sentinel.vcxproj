@@ -129,6 +129,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="CommandHandlerTask.cpp" />
     <ClCompile Include="Sentinel.cpp" />
     <ClCompile Include="Task.cpp" />
     <ClCompile Include="TelemetryTask.cpp" />
@@ -143,6 +144,8 @@
     <None Include=".gitignore" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="CommandHandlerTask.hpp" />
+    <ClInclude Include="Commands.hpp" />
     <ClInclude Include="FreeRTOSConfig.h" />
     <ClInclude Include="Task.hpp" />
     <ClInclude Include="TelemetryTask.hpp" />
