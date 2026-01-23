@@ -1,9 +1,13 @@
 #include "TelemetryTask.hpp"
-#include <iostream>
 #include "semphr.h"
+#include "Mutex.hpp"
+#include <iostream>
 
 // Defined this global Mutex in main.cpp
-extern SemaphoreHandle_t g_logMutex;
+//extern SemaphoreHandle_t g_logMutex; // OLD WAY
+
+extern Sentinel::Mutex g_logLogger; // NEW WAY
+
 
 namespace Sentinel {
 
@@ -15,24 +19,17 @@ namespace Sentinel {
         float simulatedTemp = 25.0f;
 
         while (true) {
-            // vTaskDelayUntil ensures the period remains constant even 
-            // if the work inside the loop takes time.
             vTaskDelayUntil(&xLastWakeTime, xFrequency);
-
-            // Simulate reading a sensor
             simulatedTemp += 0.1f;
-            if (simulatedTemp > 30.0f) simulatedTemp = 25.0f;
 
-            // PROTECTED LOGGING
-            if (xSemaphoreTake(g_logMutex, portMAX_DELAY) == pdPASS) {
-                printf("[Telemetry] GRABBED LOCK. Entering slow write...\n");
+            // NEW RAII STYLE:
+            {
+                // The LockGuard grabs the mutex here
+                Sentinel::LockGuard lock(g_logLogger);
 
-                // We stay in the "Blocked" state for 2 seconds while HOLDING the lock.
-                vTaskDelay(pdMS_TO_TICKS(2000));
+                printf("[Telemetry] Sensor Temp: %.2f C\n", simulatedTemp);
 
-                printf("[Telemetry] RELEASING LOCK.\n");
-                xSemaphoreGive(g_logMutex);
-            }
+            } // <--- The 'lock' variable dies here, and AUTOMATICALLY releases the mutex
         }
     }
 }

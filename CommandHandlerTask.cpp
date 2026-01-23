@@ -1,36 +1,44 @@
 #include "CommandHandlerTask.hpp"
 #include "semphr.h"
+#include "Mutex.hpp"
 #include <iostream>
 
-extern SemaphoreHandle_t g_logMutex;
+//extern SemaphoreHandle_t g_logMutex; // OLD WAY
+
+extern Sentinel::Mutex g_logLogger; // NEW WAY
+
 
 namespace Sentinel {
-
     void CommandHandlerTask::run() {
-        // 1. Create a queue that can hold 10 CommandID items
         _cmdQueue = xQueueCreate(10, sizeof(CommandID));
-
-        if (_cmdQueue == nullptr) {
-            return;
-        }
+        if (_cmdQueue == nullptr) return;
 
         CommandID receivedCmd;
 
         while (true) {
-            // 2. Block and wait for a message in the queue.
-            // portMAX_DELAY means "Wait forever until a message arrives."
             if (xQueueReceive(_cmdQueue, &receivedCmd, portMAX_DELAY) == pdPASS) {
 
-                // 3. Process the command
-                if (receivedCmd == CommandID::SIMULATE_ERROR) {
-                    printf("[CmdHandler] CRITICAL: Simulating heavy CPU load (Priority Inversion Trap)...\n");
+                // RAII Scoped Block for Logging
+                {
+                    Sentinel::LockGuard lock(g_logLogger);
+                    printf("[CmdHandler] EXECUTION: Received Command ID %d\n", (int)receivedCmd);
 
-                    // Simulate a heavy computation that takes 3 seconds 
-                    // WITHOUT calling vTaskDelay (hogging the CPU)
-                    TickType_t startTick = xTaskGetTickCount();
-                    while (xTaskGetTickCount() - startTick < pdMS_TO_TICKS(3000)) {
-                        // Busy wait cuz this simulates a task that doesn't "yield" the CPU
+                    if (receivedCmd == CommandID::RESET_SENSORS) {
+                        printf("[CmdHandler] Reseting sensor offsets...\n");
                     }
+
+                    if (receivedCmd == CommandID::SIMULATE_ERROR) {
+                        printf("[CmdHandler] CRITICAL: Simulating heavy CPU load...\n");
+                        // Note: We simulate load OUTSIDE the lock to allow others to log
+                    }
+                }
+
+                // Simulate load (Moved outside the lock so we don't block the Watchdog)
+                if (receivedCmd == CommandID::SIMULATE_ERROR) {
+                    TickType_t startTick = xTaskGetTickCount();
+                    while (xTaskGetTickCount() - startTick < pdMS_TO_TICKS(3000)) {}
+
+                    Sentinel::LockGuard lock(g_logLogger);
                     printf("[CmdHandler] Heavy load finished.\n");
                 }
             }
@@ -39,9 +47,6 @@ namespace Sentinel {
 
     bool CommandHandlerTask::sendCommand(CommandID cmd) {
         if (_cmdQueue == nullptr) return false;
-
-        // 4. Send the command to the back of the queue.
-        // We wait 0 ticks because we don't want the sender to block.
         return xQueueSend(_cmdQueue, &cmd, 0) == pdPASS;
     }
 }

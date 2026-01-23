@@ -148,6 +148,7 @@
     <ClInclude Include="CommandHandlerTask.hpp" />
     <ClInclude Include="Commands.hpp" />
     <ClInclude Include="FreeRTOSConfig.h" />
+    <ClInclude Include="Mutex.hpp" />
     <ClInclude Include="Task.hpp" />
     <ClInclude Include="TelemetryTask.hpp" />
     <ClInclude Include="WatchdogTask.hpp" />

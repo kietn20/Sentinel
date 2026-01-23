@@ -71,5 +71,8 @@
     <ClInclude Include="WatchdogTask.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="Mutex.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>
