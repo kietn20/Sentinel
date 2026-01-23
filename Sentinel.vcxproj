@@ -131,6 +131,7 @@
   <ItemGroup>
     <ClCompile Include="Sentinel.cpp" />
     <ClCompile Include="Task.cpp" />
+    <ClCompile Include="TelemetryTask.cpp" />
     <ClCompile Include="Vendor\FreeRTOS\Source\list.c" />
     <ClCompile Include="Vendor\FreeRTOS\Source\portable\MemMang\heap_4.c" />
     <ClCompile Include="Vendor\FreeRTOS\Source\portable\MSVC-MingW\port.c" />
@@ -144,6 +145,7 @@
   <ItemGroup>
     <ClInclude Include="FreeRTOSConfig.h" />
     <ClInclude Include="Task.hpp" />
+    <ClInclude Include="TelemetryTask.hpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
